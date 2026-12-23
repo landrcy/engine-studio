@@ -36,7 +36,24 @@ function loadTex(
   repeatY: number,
   maxAniso: number
 ): THREE.Texture {
-  const tex = loader.load(url);
+  const tex = loader.load(
+    url,
+    (loaded) => {
+      loaded.needsUpdate = true;
+    },
+    undefined,
+    () => {
+      // Automatic 1-shot cache-busting retry if a mobile Service Worker or network hiccup dropped the first fetch
+      const sep = url.includes('?') ? '&' : '?';
+      loader.load(
+        `${url}${sep}t=${Date.now()}`,
+        (retried) => {
+          tex.image = retried.image;
+          tex.needsUpdate = true;
+        }
+      );
+    }
+  );
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
@@ -136,31 +153,49 @@ function makeFuelGaugeTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function makeRibbedBeltTexture(): THREE.CanvasTexture {
+function makeRibbedBeltTextures(): { diff: THREE.CanvasTexture; nor: THREE.CanvasTexture } {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#2d313a';
+  ctx.fillStyle = '#262a33';
   ctx.fillRect(0, 0, 256, 256);
-  // Crisp cross-ribbed timing/serpentine teeth texture
+  // Crisp high-contrast cross-ribbed timing/serpentine teeth texture
   for (let x = 0; x < 256; x += 16) {
-    ctx.fillStyle = '#404654';
+    ctx.fillStyle = '#474f60';
     ctx.fillRect(x, 0, 7, 256);
-    ctx.fillStyle = '#1c1f26';
-    ctx.fillRect(x + 7, 0, 4, 256);
+    ctx.fillStyle = '#14171d';
+    ctx.fillRect(x + 7, 0, 5, 256);
   }
-  // Subtle longitudinal reinforcement cords
-  ctx.fillStyle = 'rgba(200,210,225,0.08)';
-  for (let y = 0; y < 256; y += 32) {
-    ctx.fillRect(0, y, 256, 4);
+  // Woven kevlar backing grain
+  ctx.fillStyle = 'rgba(210,220,235,0.12)';
+  for (let y = 0; y < 256; y += 16) {
+    ctx.fillRect(0, y, 256, 3);
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(16, 1);
-  return tex;
+  const diff = new THREE.CanvasTexture(c);
+  diff.colorSpace = THREE.SRGBColorSpace;
+  diff.wrapS = THREE.RepeatWrapping;
+  diff.wrapT = THREE.RepeatWrapping;
+  diff.repeat.set(18, 1);
+
+  const nc = document.createElement('canvas');
+  nc.width = 256;
+  nc.height = 256;
+  const nctx = nc.getContext('2d')!;
+  nctx.fillStyle = 'rgb(128,128,255)';
+  nctx.fillRect(0, 0, 256, 256);
+  for (let x = 0; x < 256; x += 16) {
+    nctx.fillStyle = 'rgb(220,128,210)';
+    nctx.fillRect(x, 0, 3, 256);
+    nctx.fillStyle = 'rgb(36,128,210)';
+    nctx.fillRect(x + 6, 0, 3, 256);
+  }
+  const nor = new THREE.CanvasTexture(nc);
+  nor.colorSpace = THREE.NoColorSpace;
+  nor.wrapS = THREE.RepeatWrapping;
+  nor.wrapT = THREE.RepeatWrapping;
+  nor.repeat.set(18, 1);
+  return { diff, nor };
 }
 
 export function createEngineMaterials(
@@ -168,25 +203,47 @@ export function createEngineMaterials(
   maxAnisoOverride?: number
 ): EngineMaterials {
   const loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
   const maxAniso = maxAnisoOverride ?? renderer.capabilities.getMaxAnisotropy();
 
-  const castDiff = loadTex(loader, './assets/textures/cast_alu_diff.jpg', true, 3, 3, maxAniso);
-  const castNor = loadTex(loader, './assets/textures/cast_alu_nor.jpg', false, 3, 3, maxAniso);
-  const castRough = loadTex(loader, './assets/textures/cast_alu_rough.jpg', false, 3, 3, maxAniso);
+  const castDiff = loadTex(loader, './assets/textures/cast_alu_diff.jpg?v=3', true, 2, 2, maxAniso);
+  const castNor = loadTex(loader, './assets/textures/cast_alu_nor.jpg?v=3', false, 2, 2, maxAniso);
+  const castRough = loadTex(loader, './assets/textures/cast_alu_rough.jpg?v=3', false, 2, 2, maxAniso);
 
-  const redDiff = loadTex(loader, './assets/textures/crinkle_red_diff.jpg', true, 4, 4, maxAniso);
-  const redNor = loadTex(loader, './assets/textures/crinkle_red_nor.jpg', false, 4, 4, maxAniso);
-  const redRough = loadTex(loader, './assets/textures/crinkle_red_rough.jpg', false, 4, 4, maxAniso);
+  const redDiff = loadTex(loader, './assets/textures/crinkle_red_diff.jpg?v=3', true, 2.5, 2.5, maxAniso);
+  const redNor = loadTex(loader, './assets/textures/crinkle_red_nor.jpg?v=3', false, 2.5, 2.5, maxAniso);
+  const redRough = loadTex(loader, './assets/textures/crinkle_red_rough.jpg?v=3', false, 2.5, 2.5, maxAniso);
 
-  const exhDiff = loadTex(loader, './assets/textures/exhaust_diff.jpg', true, 2, 2, maxAniso);
-  const exhNor = loadTex(loader, './assets/textures/exhaust_nor.jpg', false, 2, 2, maxAniso);
-  const exhRough = loadTex(loader, './assets/textures/exhaust_rough.jpg', false, 2, 2, maxAniso);
+  const exhDiff = loadTex(loader, './assets/textures/exhaust_diff.jpg?v=3', true, 2, 2, maxAniso);
+  const exhNor = loadTex(loader, './assets/textures/exhaust_nor.jpg?v=3', false, 2, 2, maxAniso);
+  const exhRough = loadTex(loader, './assets/textures/exhaust_rough.jpg?v=3', false, 2, 2, maxAniso);
 
-  const bsDiff = loadTex(loader, './assets/textures/brushed_steel_diff.jpg', true, 2, 2, maxAniso);
-  const bsNor = loadTex(loader, './assets/textures/brushed_steel_nor.jpg', false, 2, 2, maxAniso);
-  const bsRough = loadTex(loader, './assets/textures/brushed_steel_rough.jpg', false, 2, 2, maxAniso);
+  const bsDiff = loadTex(loader, './assets/textures/brushed_steel_diff.jpg?v=3', true, 2, 2, maxAniso);
+  const bsNor = loadTex(loader, './assets/textures/brushed_steel_nor.jpg?v=3', false, 2, 2, maxAniso);
+  const bsRough = loadTex(loader, './assets/textures/brushed_steel_rough.jpg?v=3', false, 2, 2, maxAniso);
 
-  const beltTex = makeRibbedBeltTexture();
+  const honedDiff = loadTex(loader, './assets/textures/honed_crosshatch_diff.jpg?v=3', true, 3, 2, maxAniso);
+  const honedNor = loadTex(loader, './assets/textures/honed_crosshatch_nor.jpg?v=3', false, 3, 2, maxAniso);
+  const honedRough = loadTex(loader, './assets/textures/honed_crosshatch_rough.jpg?v=3', false, 3, 2, maxAniso);
+
+  const cncDiff = loadTex(loader, './assets/textures/cnc_radial_diff.jpg?v=3', true, 1, 1, maxAniso);
+  const cncNor = loadTex(loader, './assets/textures/cnc_radial_nor.jpg?v=3', false, 1, 1, maxAniso);
+  const cncRough = loadTex(loader, './assets/textures/cnc_radial_rough.jpg?v=3', false, 1, 1, maxAniso);
+
+  const ironDiff = loadTex(loader, './assets/textures/cast_iron_diff.jpg?v=3', true, 2, 2, maxAniso);
+  const ironNor = loadTex(loader, './assets/textures/cast_iron_nor.jpg?v=3', false, 2, 2, maxAniso);
+  const ironRough = loadTex(loader, './assets/textures/cast_iron_rough.jpg?v=3', false, 2, 2, maxAniso);
+
+  const silDiff = loadTex(loader, './assets/textures/silicone_ply_diff.jpg?v=3', true, 2, 2, maxAniso);
+  const silNor = loadTex(loader, './assets/textures/silicone_ply_nor.jpg?v=3', false, 2, 2, maxAniso);
+
+  const copDiff = loadTex(loader, './assets/textures/copper_coil_diff.jpg?v=3', true, 2, 2, maxAniso);
+  const copNor = loadTex(loader, './assets/textures/copper_coil_nor.jpg?v=3', false, 2, 2, maxAniso);
+
+  const plaDiff = loadTex(loader, './assets/textures/plastic_stipple_diff.jpg?v=3', true, 3, 3, maxAniso);
+  const plaNor = loadTex(loader, './assets/textures/plastic_stipple_nor.jpg?v=3', false, 3, 3, maxAniso);
+
+  const beltMaps = makeRibbedBeltTextures();
 
   // Balanced metalness (<= 0.84) guarantees zero pitch-black shadows on mobile GPUs.
   // Closed solid castings use FrontSide for fast 2x less fragment overdraw; genuinely open hollow
@@ -194,157 +251,191 @@ export function createEngineMaterials(
   const castAlu = new THREE.MeshStandardMaterial({
     map: castDiff,
     normalMap: castNor,
-    normalScale: new THREE.Vector2(1.05, 1.05),
+    normalScale: new THREE.Vector2(1.75, 1.75),
     roughnessMap: castRough,
-    color: new THREE.Color(0xdce1e8),
-    metalness: 0.72,
-    roughness: 0.56,
+    color: new THREE.Color(0xe6ebf2),
+    metalness: 0.68,
+    roughness: 0.60,
   });
 
   const castAluOpen = castAlu.clone();
   castAluOpen.side = THREE.DoubleSide;
 
   const machinedAlu = new THREE.MeshStandardMaterial({
-    map: bsDiff,
-    normalMap: bsNor,
-    normalScale: new THREE.Vector2(0.45, 0.45),
-    roughnessMap: bsRough,
-    color: new THREE.Color(0xedf2f8),
+    map: cncDiff,
+    normalMap: cncNor,
+    normalScale: new THREE.Vector2(0.95, 0.95),
+    roughnessMap: cncRough,
+    color: new THREE.Color(0xf2f6fc),
     metalness: 0.82,
-    roughness: 0.24,
+    roughness: 0.28,
   });
 
   const machinedAluOpen = machinedAlu.clone();
   machinedAluOpen.side = THREE.DoubleSide;
 
+  // Color = white so the high-contrast crimson wrinkle-paint pebble map isn't flattened by double red tinting!
   const crinkleRed = new THREE.MeshStandardMaterial({
     map: redDiff,
     normalMap: redNor,
-    normalScale: new THREE.Vector2(1.65, 1.65),
+    normalScale: new THREE.Vector2(2.35, 2.35),
     roughnessMap: redRough,
-    color: new THREE.Color(0xe0282e),
+    color: new THREE.Color(0xffffff),
     metalness: 0.14,
-    roughness: 0.70,
+    roughness: 0.74,
   });
 
   const billetSteel = new THREE.MeshStandardMaterial({
     map: bsDiff,
     normalMap: bsNor,
-    normalScale: new THREE.Vector2(0.55, 0.55),
+    normalScale: new THREE.Vector2(1.05, 1.05),
     roughnessMap: bsRough,
-    color: new THREE.Color(0xd2dae4),
+    color: new THREE.Color(0xdce4ee),
     metalness: 0.84,
-    roughness: 0.24,
+    roughness: 0.28,
   });
 
   const darkSteel = new THREE.MeshStandardMaterial({
-    map: bsDiff,
-    normalMap: bsNor,
-    normalScale: new THREE.Vector2(0.55, 0.55),
-    color: new THREE.Color(0x6b7482),
+    map: cncDiff,
+    normalMap: cncNor,
+    normalScale: new THREE.Vector2(1.1, 1.1),
+    roughnessMap: cncRough,
+    color: new THREE.Color(0x747e8c),
     metalness: 0.76,
-    roughness: 0.36,
+    roughness: 0.40,
   });
 
+  // Authentic 45-degree plateau-honed steel cylinder sleeves!
   const honedIron = new THREE.MeshStandardMaterial({
-    map: bsDiff,
-    normalMap: bsNor,
-    normalScale: new THREE.Vector2(0.75, 0.75),
-    color: new THREE.Color(0x9aa4b2),
+    map: honedDiff,
+    normalMap: honedNor,
+    normalScale: new THREE.Vector2(1.45, 1.45),
+    roughnessMap: honedRough,
+    color: new THREE.Color(0xc2ccd8),
     metalness: 0.80,
-    roughness: 0.28,
+    roughness: 0.34,
     side: THREE.DoubleSide,
   });
 
   const exhaustMetal = new THREE.MeshStandardMaterial({
     map: exhDiff,
     normalMap: exhNor,
-    normalScale: new THREE.Vector2(0.9, 0.9),
+    normalScale: new THREE.Vector2(1.35, 1.35),
     roughnessMap: exhRough,
-    color: new THREE.Color(0xf0dfc6),
+    color: new THREE.Color(0xffffff),
     metalness: 0.82,
-    roughness: 0.30,
+    roughness: 0.32,
   });
 
   const tigWeldGold = new THREE.MeshStandardMaterial({
     map: exhDiff,
-    color: new THREE.Color(0xcfa46e),
+    normalMap: exhNor,
+    normalScale: new THREE.Vector2(1.6, 1.6),
+    color: new THREE.Color(0xe5ba78),
     metalness: 0.80,
-    roughness: 0.38,
+    roughness: 0.36,
   });
 
   const castIronDark = new THREE.MeshStandardMaterial({
-    map: castDiff,
-    normalMap: castNor,
-    normalScale: new THREE.Vector2(1.4, 1.4),
-    color: new THREE.Color(0x695d55),
-    metalness: 0.62,
-    roughness: 0.66,
+    map: ironDiff,
+    normalMap: ironNor,
+    normalScale: new THREE.Vector2(2.1, 2.1),
+    roughnessMap: ironRough,
+    color: new THREE.Color(0xd8cfc8),
+    metalness: 0.56,
+    roughness: 0.72,
     side: THREE.DoubleSide,
   });
 
   const copper = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xdc8248),
+    map: copDiff,
+    normalMap: copNor,
+    normalScale: new THREE.Vector2(1.6, 1.6),
+    color: new THREE.Color(0xffffff),
     metalness: 0.82,
-    roughness: 0.26,
+    roughness: 0.28,
   });
 
   const brass = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xdfb852),
+    map: cncDiff,
+    normalMap: cncNor,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    color: new THREE.Color(0xe6bf58),
     metalness: 0.82,
     roughness: 0.28,
   });
 
   const anodizedGold = new THREE.MeshStandardMaterial({
-    map: bsDiff,
-    color: new THREE.Color(0xdba838),
+    map: cncDiff,
+    normalMap: cncNor,
+    normalScale: new THREE.Vector2(1.15, 1.15),
+    roughnessMap: cncRough,
+    color: new THREE.Color(0xe4b03c),
     metalness: 0.78,
-    roughness: 0.26,
+    roughness: 0.28,
   });
 
   const anodizedBlue = new THREE.MeshStandardMaterial({
-    map: bsDiff,
-    color: new THREE.Color(0x2874d8),
+    map: cncDiff,
+    normalMap: cncNor,
+    normalScale: new THREE.Vector2(1.1, 1.1),
+    roughnessMap: cncRough,
+    color: new THREE.Color(0x2d7ce2),
     metalness: 0.74,
-    roughness: 0.26,
+    roughness: 0.28,
   });
 
   const anodizedRed = new THREE.MeshStandardMaterial({
-    map: bsDiff,
-    color: new THREE.Color(0xd62834),
+    map: cncDiff,
+    normalMap: cncNor,
+    normalScale: new THREE.Vector2(1.1, 1.1),
+    roughnessMap: cncRough,
+    color: new THREE.Color(0xde2c38),
     metalness: 0.74,
-    roughness: 0.26,
+    roughness: 0.28,
   });
 
   const siliconeHose = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0x1f5bb8),
+    map: silDiff,
+    normalMap: silNor,
+    normalScale: new THREE.Vector2(1.35, 1.35),
+    color: new THREE.Color(0xffffff),
     metalness: 0.08,
-    roughness: 0.34,
+    roughness: 0.38,
   });
 
   const porcelainWhite = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xf0f2f6),
+    map: bsDiff,
+    color: new THREE.Color(0xf4f6fa),
     metalness: 0.04,
     roughness: 0.22,
   });
 
   const rubberBelt = new THREE.MeshStandardMaterial({
-    map: beltTex,
-    color: new THREE.Color(0xb8c0cc),
+    map: beltMaps.diff,
+    normalMap: beltMaps.nor,
+    normalScale: new THREE.Vector2(1.6, 1.6),
+    color: new THREE.Color(0xd2d8e2),
     metalness: 0.08,
-    roughness: 0.76,
+    roughness: 0.78,
   });
 
   const matteBlackPlastic = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0x363c48),
+    map: plaDiff,
+    normalMap: plaNor,
+    normalScale: new THREE.Vector2(1.3, 1.3),
+    color: new THREE.Color(0xbec6d4),
     metalness: 0.14,
-    roughness: 0.50,
+    roughness: 0.54,
   });
 
   const cutawayRed = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0xcf2d2d),
+    map: castDiff,
+    normalMap: castNor,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    color: new THREE.Color(0xdc3232),
     metalness: 0.18,
-    roughness: 0.40,
+    roughness: 0.42,
   });
 
   const valveCoverBadge = new THREE.MeshStandardMaterial({

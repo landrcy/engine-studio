@@ -444,6 +444,13 @@ export class EngineRig {
       bevelSegments: 4,
     });
     coverGeom.translate(0, baseY, -len * 0.5 - 0.08);
+    {
+      const uv = coverGeom.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, uv.getX(i) * 0.38, uv.getY(i) * 0.38);
+      }
+      uv.needsUpdate = true;
+    }
     g.add(new THREE.Mesh(coverGeom, this.materials.crinkleRed));
 
     // Machined gasket perimeter flange & rubber seal bead
@@ -1385,6 +1392,13 @@ export class EngineRig {
       bevelSegments: 2,
     });
     tcGeom.translate(0, 0, frontZ - 0.06);
+    {
+      const uv = tcGeom.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, uv.getX(i) * 0.52, uv.getY(i) * 0.52);
+      }
+      uv.needsUpdate = true;
+    }
     g.add(new THREE.Mesh(tcGeom, this.materials.castAlu));
 
     // Recessed Triangular Strengthening Ribs & Raised Timing Guide Bosses on Front Cover

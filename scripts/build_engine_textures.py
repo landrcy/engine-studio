@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 """
-Build 1024x1024 seamless photographic PBR texture packs (albedo, tangent-space OpenGL normal, roughness)
-for the 2.0L DOHC 16V Turbo Inline-4 Engine Studio:
-  - cast_alu: sand-cast aluminum block, cylinder head, intake plenum, oil pan
-  - crinkle_red: wrinkle-finish crimson powder-coated DOHC valve cover
-  - exhaust: heat-cycled bronze/violet stainless steel exhaust header patina
-  - brushed_steel: directional machined billet steel / honed cylinder bore texture
+Build high-contrast seamless photographic & precision-machined PBR texture packs
+(albedo, tangent-space OpenGL normal, roughness) for the 2.0L DOHC 16V Turbo Inline-4 Engine Studio:
+  - cast_alu: high-contrast sand-cast aluminum with micro-pitting & subtle oil patina
+  - crinkle_red: crisp crimson powder-coated wrinkle-finish pebble grain
+  - exhaust: heat-cycled straw/bronze/violet-blue stainless steel patina
+  - brushed_steel: directional machined billet steel streaks
+  - honed_crosshatch: authentic 45-deg plateau-honed cylinder liner crosshatching
+  - cnc_radial: concentric CNC lathe-turned billet metal rings (pulleys, cam gears, flywheel, pistons)
+  - cast_iron: coarse dark heat-scaled cast iron for hot turbo turbine housing
+  - silicone_ply: 4-ply woven fabric-imprint blue turbo silicone coupler
+  - copper_coil: tightly wound enameled copper stator coil windings
+  - plastic_stipple: stippled glass-filled automotive nylon for coil packs, sensors & filter
 Also copies Poly Haven CC0 studio HDRI (photo_studio_01_1k.hdr).
 """
 import math
 import os
 import random
 import shutil
-from PIL import Image, ImageFilter
+from PIL import Image, ImageEnhance, ImageFilter
 
 ART_DIR = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/0660c3f6-ec87-40e8-84ff-77c829070fad"
 HDRI_SRC = "/home/antigravity/landrcy/banana-studio/public/assets/photo_studio_01_1k.hdr"
@@ -73,7 +79,7 @@ def derive_normal_and_roughness(
 ):
     w, h = img.size
     gray = img.convert("L")
-    smooth = gray.filter(ImageFilter.GaussianBlur(radius=0.6))
+    smooth = gray.filter(ImageFilter.GaussianBlur(radius=0.55))
     gpx = smooth.load()
     rpx_raw = gray.load()
 
@@ -109,44 +115,205 @@ def derive_normal_and_roughness(
 
 
 def build_brushed_steel(size=512):
-    """High-precision CNC-turned / brushed steel streaks for billet crankshaft, pistons, and pulleys."""
+    """High-contrast directional CNC-machined brushed steel streaks."""
     rng = random.Random(42)
     img = Image.new("RGB", (size, size))
     px = img.load()
     for y in range(size):
-        row_base = 198 + int(rng.gauss(0, 13))
+        row_base = 188 + int(rng.gauss(0, 24))
         row_streak = rng.uniform(0.0, math.tau)
+        band = int(math.sin(y * 0.19) * 10)
         for x in range(size):
-            v = row_base + int(math.sin(x * 0.04 + row_streak) * 6 + rng.gauss(0, 3))
-            v = max(135, min(242, v))
-            px[x, y] = (v, v, min(255, v + 3))
-    img = img.filter(ImageFilter.GaussianBlur(radius=0.35))
-    nor, rgh = derive_normal_and_roughness(img, normal_strength=1.2, rough_min=0.14, rough_max=0.34, invert_rough=True)
+            v = row_base + band + int(math.sin(x * 0.05 + row_streak) * 10 + rng.gauss(0, 5))
+            v = max(108, min(246, v))
+            px[x, y] = (v, min(255, v + 2), min(255, v + 5))
+    img = img.filter(ImageFilter.GaussianBlur(radius=0.3))
+    nor, rgh = derive_normal_and_roughness(img, normal_strength=2.2, rough_min=0.14, rough_max=0.38, invert_rough=True)
     return img, nor, rgh
+
+
+def build_honed_crosshatch(size=512):
+    """Authentic 45-degree plateau-honed steel cylinder bore crosshatching."""
+    rng = random.Random(101)
+    img = Image.new("RGB", (size, size))
+    px = img.load()
+    # Precompute 1D groove profiles along u = (x + y) and v = (x - y)
+    prof_a = [int(rng.gauss(0, 18) + math.sin(i * 0.72) * 14) for i in range(size)]
+    prof_b = [int(rng.gauss(0, 18) + math.sin(i * 0.78 + 1.1) * 14) for i in range(size)]
+    for y in range(size):
+        for x in range(size):
+            a = prof_a[(x + y) % size]
+            b = prof_b[(x - y) % size]
+            v = 166 + (a + b) // 2 + int(rng.gauss(0, 5))
+            v = max(84, min(232, v))
+            px[x, y] = (v, min(255, v + 3), min(255, v + 8))
+    nor, rgh = derive_normal_and_roughness(img, normal_strength=2.6, rough_min=0.18, rough_max=0.44, invert_rough=True)
+    return img, nor, rgh
+
+
+def build_cnc_radial(size=512):
+    """Concentric lathe-turned CNC billet machining grooves (for pulleys, gears, flywheel, pistons)."""
+    rng = random.Random(77)
+    half = size / 2.0
+    max_r = int(half * 1.45) + 4
+    ring_val = [194 + int(math.sin(r * 1.65) * 18 + rng.gauss(0, 12)) for r in range(max_r)]
+    img = Image.new("RGB", (size, size))
+    px = img.load()
+    for y in range(size):
+        dy = y - half
+        for x in range(size):
+            dx = x - half
+            r = math.hypot(dx, dy)
+            ang = math.atan2(dy, dx)
+            ri = min(max_r - 1, int(r))
+            aniso = int(math.cos(ang * 2.0 - 0.6) * 18)
+            v = ring_val[ri] + aniso + int(rng.gauss(0, 3))
+            v = max(112, min(248, v))
+            px[x, y] = (v, v, min(255, v + 3))
+    nor, rgh = derive_normal_and_roughness(img, normal_strength=2.4, rough_min=0.14, rough_max=0.36, invert_rough=True)
+    return img, nor, rgh
+
+
+def build_cast_iron(cast_src: Image.Image):
+    """Coarse dark heat-scaled cast iron for turbo exhaust turbine housing."""
+    base = cast_src.resize((512, 512), Image.Resampling.LANCZOS)
+    base = ImageEnhance.Contrast(base).enhance(1.65)
+    px = base.load()
+    out = Image.new("RGB", (512, 512))
+    opx = out.load()
+    rng = random.Random(55)
+    for y in range(512):
+        for x in range(512):
+            r, g, b = px[x, y]
+            lum = (r + g + b) / 3.0
+            warm = (math.sin(x * 0.037) * math.cos(y * 0.041) + 1.0) * 0.5
+            rr = int(lum * 0.62 + warm * 24 + rng.gauss(0, 4))
+            gg = int(lum * 0.53 + warm * 14 + rng.gauss(0, 4))
+            bb = int(lum * 0.47 + warm * 6 + rng.gauss(0, 4))
+            opx[x, y] = (max(36, min(168, rr)), max(32, min(152, gg)), max(30, min(142, bb)))
+    nor, rgh = derive_normal_and_roughness(out, normal_strength=3.8, rough_min=0.52, rough_max=0.86, invert_rough=True)
+    return out, nor, rgh
+
+
+def build_silicone_ply(size=512):
+    """4-ply reinforced woven fabric-imprint racing blue silicone hose texture."""
+    img = Image.new("RGB", (size, size))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            w1 = math.sin((x + y) * 0.42)
+            w2 = math.sin((x - y) * 0.42)
+            weave = (w1 * w2) * 16 + math.sin(y * 0.16) * 5
+            r = max(14, min(90, int(30 + weave * 0.7)))
+            g = max(55, min(155, int(96 + weave * 1.1)))
+            b = max(135, min(240, int(196 + weave * 1.3)))
+            px[x, y] = (r, g, b)
+    nor, _ = derive_normal_and_roughness(img, normal_strength=2.2, rough_min=0.28, rough_max=0.45, invert_rough=True)
+    return img, nor
+
+
+def build_copper_coil(size=512):
+    """Tightly wound enameled copper alternator stator coil windings."""
+    rng = random.Random(33)
+    img = Image.new("RGB", (size, size))
+    px = img.load()
+    for y in range(size):
+        wire_phase = (y % 12) / 12.0
+        wire_cyl = math.sin(wire_phase * math.pi)
+        jitter = rng.uniform(-0.06, 0.06)
+        for x in range(size):
+            shine = max(0.22, min(1.0, wire_cyl + jitter + math.sin(x * 0.05) * 0.08))
+            r = int(80 + 165 * shine)
+            g = int(34 + 102 * shine)
+            b = int(14 + 52 * shine)
+            px[x, y] = (min(255, r), min(255, g), min(255, b))
+    nor, _ = derive_normal_and_roughness(img, normal_strength=3.0, rough_min=0.18, rough_max=0.42, invert_rough=True)
+    return img, nor
+
+
+def build_plastic_stipple(size=512):
+    """Stippled glass-filled nylon automotive texture for coil packs, sensors, oil filter."""
+    rng = random.Random(88)
+    img = Image.new("RGB", (size, size))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            v = 68 + int(rng.gauss(0, 14) + math.sin(x * 0.31) * math.cos(y * 0.29) * 8)
+            v = max(38, min(115, v))
+            px[x, y] = (v, v + 3, v + 8)
+    img = img.filter(ImageFilter.GaussianBlur(radius=0.45))
+    nor, _ = derive_normal_and_roughness(img, normal_strength=2.4, rough_min=0.42, rough_max=0.72, invert_rough=True)
+    return img, nor
 
 
 def main():
     shutil.copy2(HDRI_SRC, os.path.join(OUT_DIR, "photo_studio_01_1k.hdr"))
 
-    packs = [
-        ("cast_alu", "cast_aluminum_macro_1798000359805.jpg", 2.2, 0.36, 0.62, True),
-        ("crinkle_red", "crinkle_red_macro_1798000354746.jpg", 3.4, 0.55, 0.85, True),
-        ("exhaust", "heat_exhaust_macro_1798000357600.jpg", 1.8, 0.20, 0.48, True),
-    ]
-    for prefix, fname, nstr, rmin, rmax, inv in packs:
-        src = Image.open(os.path.join(ART_DIR, fname)).convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS)
-        seamless = make_seamless(src, 0.14)
-        nor, rgh = derive_normal_and_roughness(seamless, nstr, rmin, rmax, inv)
-        seamless.save(os.path.join(TEX_DIR, f"{prefix}_diff.jpg"), quality=90)
-        nor.save(os.path.join(TEX_DIR, f"{prefix}_nor.jpg"), quality=90)
-        rgh.save(os.path.join(TEX_DIR, f"{prefix}_rough.jpg"), quality=88)
-        print(f"Built {prefix} PBR pack (1024x1024).")
+    # 1. Sand-Cast Aluminum — boosted crisp pitting + subtle mechanical oil patina
+    cast_raw = Image.open(os.path.join(ART_DIR, "cast_aluminum_macro_1798000359805.jpg")).convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS)
+    cast_s = make_seamless(cast_raw, 0.14)
+    cast_s = ImageEnhance.Contrast(cast_s).enhance(1.52)
+    cast_s = ImageEnhance.Sharpness(cast_s).enhance(1.45)
+    # Add subtle large-scale aluminum casting mottling so big flat faces never read uniform
+    cpx = cast_s.load()
+    for y in range(1024):
+        for x in range(1024):
+            r, g, b = cpx[x, y]
+            mottle = 1.0 + 0.08 * math.sin(x * math.tau / 512.0 + math.cos(y * math.tau / 512.0))
+            cpx[x, y] = (
+                max(55, min(245, int(r * mottle))),
+                max(56, min(246, int(g * mottle))),
+                max(58, min(248, int(b * mottle))),
+            )
+    cnor, crgh = derive_normal_and_roughness(cast_s, 3.6, 0.34, 0.68, True)
+    cast_s.save(os.path.join(TEX_DIR, "cast_alu_diff.jpg"), quality=92)
+    cnor.save(os.path.join(TEX_DIR, "cast_alu_nor.jpg"), quality=90)
+    crgh.save(os.path.join(TEX_DIR, "cast_alu_rough.jpg"), quality=88)
 
-    bs_diff, bs_nor, bs_rgh = build_brushed_steel(512)
-    bs_diff.save(os.path.join(TEX_DIR, "brushed_steel_diff.jpg"), quality=92)
-    bs_nor.save(os.path.join(TEX_DIR, "brushed_steel_nor.jpg"), quality=90)
-    bs_rgh.save(os.path.join(TEX_DIR, "brushed_steel_rough.jpg"), quality=88)
-    print("Built brushed_steel PBR pack (512x512).")
+    # 2. Crinkle-Red Powder-Coat Valve Cover — rich unmistakable pebble texture & dark valleys
+    red_raw = Image.open(os.path.join(ART_DIR, "crinkle_red_macro_1798000354746.jpg")).convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS)
+    red_s = make_seamless(red_raw, 0.14)
+    red_s = ImageEnhance.Brightness(red_s).enhance(1.18)
+    red_s = ImageEnhance.Contrast(red_s).enhance(1.58)
+    red_s = ImageEnhance.Sharpness(red_s).enhance(1.55)
+    rnor, rrgh = derive_normal_and_roughness(red_s, 4.4, 0.48, 0.88, True)
+    red_s.save(os.path.join(TEX_DIR, "crinkle_red_diff.jpg"), quality=92)
+    rnor.save(os.path.join(TEX_DIR, "crinkle_red_nor.jpg"), quality=90)
+    rrgh.save(os.path.join(TEX_DIR, "crinkle_red_rough.jpg"), quality=88)
+
+    # 3. Heat-Tinted Stainless Exhaust Headers — rich gold/bronze/violet-blue thermal gradient
+    exh_raw = Image.open(os.path.join(ART_DIR, "heat_exhaust_macro_1798000357600.jpg")).convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS)
+    exh_s = make_seamless(exh_raw, 0.14)
+    exh_s = ImageEnhance.Contrast(exh_s).enhance(1.42)
+    exh_s = ImageEnhance.Color(exh_s).enhance(1.22)
+    exh_s = ImageEnhance.Sharpness(exh_s).enhance(1.35)
+    enor, ergh = derive_normal_and_roughness(exh_s, 2.8, 0.18, 0.48, True)
+    exh_s.save(os.path.join(TEX_DIR, "exhaust_diff.jpg"), quality=92)
+    enor.save(os.path.join(TEX_DIR, "exhaust_nor.jpg"), quality=90)
+    ergh.save(os.path.join(TEX_DIR, "exhaust_rough.jpg"), quality=88)
+
+    # 4. Brushed Steel, Honed Crosshatch, CNC Radial, Cast Iron, Silicone, Copper Coil, Stippled Plastic
+    for name, fn in [
+        ("brushed_steel", lambda: build_brushed_steel(512)),
+        ("honed_crosshatch", lambda: build_honed_crosshatch(512)),
+        ("cnc_radial", lambda: build_cnc_radial(512)),
+        ("cast_iron", lambda: build_cast_iron(cast_s)),
+    ]:
+        d, n, r = fn()
+        d.save(os.path.join(TEX_DIR, f"{name}_diff.jpg"), quality=92)
+        n.save(os.path.join(TEX_DIR, f"{name}_nor.jpg"), quality=90)
+        r.save(os.path.join(TEX_DIR, f"{name}_rough.jpg"), quality=88)
+
+    for name, fn in [
+        ("silicone_ply", lambda: build_silicone_ply(512)),
+        ("copper_coil", lambda: build_copper_coil(512)),
+        ("plastic_stipple", lambda: build_plastic_stipple(512)),
+    ]:
+        d, n = fn()
+        d.save(os.path.join(TEX_DIR, f"{name}_diff.jpg"), quality=92)
+        n.save(os.path.join(TEX_DIR, f"{name}_nor.jpg"), quality=90)
+
+    print("Built all 10 high-contrast Engine Studio PBR texture packs in", TEX_DIR)
 
 
 if __name__ == "__main__":
