@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createEngineMaterials } from './engineMaterials';
 import { EngineRig } from './engineBuilder';
 import './styles.css';
@@ -8,44 +9,50 @@ import './styles.css';
 const LAYER_INFO: Record<number, { badge: string; copy: string }> = {
   0: {
     badge: 'LAYER 01 · WRINKLE-RED DOHC VALVE COVER',
-    copy: 'Sand-cast aluminum twin-cam cover finished in high-temp crimson wrinkle powder coat, housing 4 coil-on-plug ignition packs and billet oil cap.',
+    copy: 'Sand-cast twin-cam cover in crimson wrinkle finish with machined cooling fins, twin AN-10 breather ports, billet oil cap, embossed DOHC 16V TURBO plaque, and 4 coil-on-plug ignition packs.',
   },
   1: {
     badge: 'LAYER 02 · DOHC 16V CYLINDER HEAD & VALVETRAIN',
-    copy: 'Dual billet steel overhead camshafts spinning at 1:2 crank ratio, actuating 16 inclined poppet valves & helical coil springs with 4 iridium spark plugs.',
+    copy: 'Scalloped cast-aluminum head with 5 arched cam bridges, billet camshafts, 5-bolt anodized vernier cam gears, 16 moving poppet valves with coiled springs, and ribbed porcelain iridium spark plugs.',
   },
   2: {
-    badge: 'LAYER 03 · CYLINDER BLOCK & FINNED OIL SUMP',
-    copy: 'Ribbed cast-aluminum open-deck block with 4 honed cast-iron cylinder liners, brass freeze plugs, multi-layer copper head gasket, and finned oil pan.',
+    badge: 'LAYER 03 · SIAMESED CYLINDER BLOCK & RACE SUMP',
+    copy: 'Contoured 4-barrel cast-aluminum open-deck block with X-braced webbing, brass freeze plugs, finned oil cooler sandwich plate, starter motor & solenoid, and stepped baffled finned oil pan.',
   },
   3: {
     badge: 'LAYER 04 · FORGED PISTONS, RINGS & H-BEAM RODS',
     copy: '4 machined forged aluminum pistons with triple compression/oil rings & valve reliefs oscillating via exact slider-crank kinematics in 1-3-4-2 order.',
   },
   4: {
-    badge: 'LAYER 05 · BILLET CRANKSHAFT & FLYWHEEL',
-    copy: '180° flat-plane counterweighted billet steel crankshaft supported on 5 main bearing journals with rear starter ring gear flywheel.',
+    badge: 'LAYER 05 · BILLET CRANKSHAFT, FLYWHEEL & CLUTCH',
+    copy: '180° flat-plane counterweighted billet steel crankshaft supported on 5 main bearing journals with rear starter ring gear flywheel and diaphragm clutch pressure plate.',
   },
   5: {
-    badge: 'LAYER 06 · 4-INTO-1 EXHAUST HEADER & TURBO',
-    copy: 'Equal-length mandrel-bent heat-cycled stainless steel tubular runners feeding a cast-iron turbine scroll, polished compressor snail, spinning billet wheel, and external wastegate.',
+    badge: 'LAYER 06 · TIG 4-INTO-1 HEADER & SPIRAL TURBO',
+    copy: 'TIG-welded mandrel-bent stainless runners feeding true Archimedean spiral hot turbine & cold compressor volutes, V-band 3" downpipe, spinning billet impeller, silicone coupler, and 44mm external wastegate.',
   },
   6: {
-    badge: 'LAYER 07 · INTAKE PLENUM, FUEL RAIL & THROTTLE',
-    copy: 'High-flow cast aluminum intake runners and plenum chamber with billet fuel rail, 4 injectors, braided AN feed line, and live RPM-linked brass butterfly throttle.',
+    badge: 'LAYER 07 · TAPERED INTAKE, FUEL RAIL & THROTTLE',
+    copy: 'Ribbed tapered race intake plenum with anodized CNC fuel rail, 0–100 PSI liquid fuel gauge, pressure regulator, 4 injectors, and 70mm throttle body with live RPM-linked brass butterfly.',
   },
   7: {
-    badge: 'LAYER 08 · TIMING DRIVE, PULLEYS & ALTERNATOR',
-    copy: 'Front timing housing, internal timing chain, harmonic balancer crank pulley, ribbed serpentine belt, tensioner, water pump pulley, and vented copper-core alternator.',
+    badge: 'LAYER 08 · SCULPTED TIMING DRIVE & ALTERNATOR',
+    copy: 'Form-fitting sculpted front timing cover, thermostat radiator outlet, multi-groove CNC billet pulleys, spring-loaded tensioner, toothed timing belt, ribbed serpentine belt, and vented copper-stator alternator.',
   },
 };
 
 const DEFAULT_SPEC = {
   badge: '2.0L DOHC 16V TURBO SPEC',
-  copy: 'Four-stroke inline-4 (1-3-4-2 firing order, 86 mm bore × 86 mm stroke) with live reciprocating pistons, timed 16-valve DOHC valvetrain, and spinning turbocharger.',
+  copy: 'Four-stroke inline-4 (1-3-4-2 firing order, 86 mm bore × 86 mm stroke) with live reciprocating pistons, timed 16-valve DOHC valvetrain, and spinning spiral turbocharger.',
 };
 
 type LightingMode = 'dark' | 'light' | 'blueprint';
+
+function computeResponsiveFov(baseFov: number): number {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  // Expand vertical FOV automatically on portrait mobile screens so the entire engine stays in frame!
+  return aspect < 1.0 ? Math.min(60, baseFov / Math.pow(aspect, 0.56)) : baseFov;
+}
 
 async function init() {
   const canvas = document.getElementById('gl-canvas') as HTMLCanvasElement;
@@ -66,41 +73,59 @@ async function init() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.04;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
 
-  const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.05, 80);
-  camera.position.set(-6.5, 3.25, 7.8);
+  const camera = new THREE.PerspectiveCamera(
+    computeResponsiveFov(36),
+    window.innerWidth / window.innerHeight,
+    0.05,
+    80
+  );
+  camera.position.set(-6.6, 3.25, 7.9);
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.065;
-  controls.minDistance = 3.5;
-  controls.maxDistance = 18.0;
+  controls.minDistance = 3.2;
+  controls.maxDistance = 19.0;
   controls.enablePan = false;
-  controls.target.set(0.65, 0.28, 0);
+  controls.target.set(window.innerWidth > 900 ? 0.62 : 0.0, 0.28, 0);
 
-  // Real CC0 Studio HDRI reflections
+  // Instant synchronous studio softbox reflections (guarantees zero black metals on frame 1 & mobile GPUs!)
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
-  new RGBELoader().load('./assets/photo_studio_01_1k.hdr', (hdr) => {
-    const env = pmrem.fromEquirectangular(hdr);
-    scene.environment = env.texture;
-    scene.environmentIntensity = 1.15;
-    hdr.dispose();
-  });
+  const roomEnv = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = roomEnv.texture;
+  scene.environmentIntensity = 1.25;
 
-  // Softbox Key + Cool Studio Rim + Warm Bounce
-  const keyLight = new THREE.DirectionalLight(0xfffaf2, 2.2);
+  // Upgrade seamlessly to real CC0 Studio HDRI reflections once loaded
+  new RGBELoader().load(
+    './assets/photo_studio_01_1k.hdr',
+    (hdr) => {
+      const env = pmrem.fromEquirectangular(hdr);
+      scene.environment = env.texture;
+      scene.environmentIntensity = 1.28;
+      hdr.dispose();
+      roomEnv.dispose();
+    },
+    undefined,
+    () => {
+      // Keep synchronous RoomEnvironment if HDR fails on restricted mobile GPU
+    }
+  );
+
+  // 360-degree balanced studio lighting (Key + Cool Rim + Back-Right Fill + Warm Under-Bounce + Hemisphere)
+  const keyLight = new THREE.DirectionalLight(0xfffaf2, 2.15);
   keyLight.position.set(-6.0, 8.0, 6.5);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(isSoftwareGL ? 512 : 1024, isSoftwareGL ? 512 : 1024);
   keyLight.shadow.camera.near = 1.0;
   keyLight.shadow.camera.far = 22.0;
-  const d = 5.2;
+  const d = 5.4;
   keyLight.shadow.camera.left = -d;
   keyLight.shadow.camera.right = d;
   keyLight.shadow.camera.top = d;
@@ -110,24 +135,24 @@ async function init() {
   keyLight.shadow.radius = isSoftwareGL ? 2.0 : 4.0;
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xd4e7ff, 1.1);
-  rimLight.position.set(6.5, 4.0, -5.5);
+  const rimLight = new THREE.DirectionalLight(0xd8ebff, 1.55);
+  rimLight.position.set(6.8, 4.5, -5.8);
   scene.add(rimLight);
 
-  const fillLight = new THREE.DirectionalLight(0xffebd0, 0.55);
-  fillLight.position.set(2.0, -3.5, 4.5);
+  const fillLight = new THREE.DirectionalLight(0xffe9cc, 1.15);
+  fillLight.position.set(-4.5, -1.8, -5.5);
   scene.add(fillLight);
 
-  const hemiLight = new THREE.HemisphereLight(0xf6f8fc, 0x1a1d24, 0.35);
+  const hemiLight = new THREE.HemisphereLight(0xf8faff, 0x454e60, 0.85);
   scene.add(hemiLight);
 
   // Contact shadow floor + CAD reticle
   const shadowPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 24),
-    new THREE.ShadowMaterial({ opacity: 0.34 })
+    new THREE.ShadowMaterial({ opacity: 0.30 })
   );
   shadowPlane.rotation.x = -Math.PI / 2;
-  shadowPlane.position.y = -1.68;
+  shadowPlane.position.y = -1.72;
   shadowPlane.receiveShadow = true;
   scene.add(shadowPlane);
 
@@ -136,7 +161,7 @@ async function init() {
     new THREE.MeshBasicMaterial({ color: 0x8fd9ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
   );
   reticleRing.rotation.x = -Math.PI / 2;
-  reticleRing.position.y = -1.66;
+  reticleRing.position.y = -1.70;
   reticleRing.visible = false;
   scene.add(reticleRing);
 
@@ -155,8 +180,8 @@ async function init() {
     mode: 'dark' as LightingMode,
     activePreset: 'assembled',
     camLerp: false,
-    camGoalPos: new THREE.Vector3(-6.5, 3.25, 7.8),
-    camGoalTarget: new THREE.Vector3(0.65, 0.28, 0),
+    camGoalPos: new THREE.Vector3(-6.6, 3.25, 7.9),
+    camGoalTarget: new THREE.Vector3(window.innerWidth > 900 ? 0.62 : 0.0, 0.28, 0),
   };
 
   const layerVis = [true, true, true, true, true, true, true, true];
@@ -456,6 +481,7 @@ async function init() {
   });
 
   window.addEventListener('resize', () => {
+    camera.fov = computeResponsiveFov(36);
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -508,7 +534,7 @@ async function init() {
     renderer.render(scene, camera);
 
     if (isSoftwareGL) {
-      window.setTimeout(() => requestAnimationFrame(animate), 65);
+      window.setTimeout(() => requestAnimationFrame(animate), 115);
     } else {
       requestAnimationFrame(animate);
     }
