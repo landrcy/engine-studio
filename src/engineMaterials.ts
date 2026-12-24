@@ -251,11 +251,11 @@ export function createEngineMaterials(
   const castAlu = new THREE.MeshStandardMaterial({
     map: castDiff,
     normalMap: castNor,
-    normalScale: new THREE.Vector2(1.75, 1.75),
+    normalScale: new THREE.Vector2(0.85, 0.85),
     roughnessMap: castRough,
-    color: new THREE.Color(0xe6ebf2),
-    metalness: 0.68,
-    roughness: 0.60,
+    color: new THREE.Color(0xc8d0da),
+    metalness: 0.80,
+    roughness: 0.44,
   });
 
   const castAluOpen = castAlu.clone();
@@ -264,86 +264,86 @@ export function createEngineMaterials(
   const machinedAlu = new THREE.MeshStandardMaterial({
     map: cncDiff,
     normalMap: cncNor,
-    normalScale: new THREE.Vector2(0.95, 0.95),
+    normalScale: new THREE.Vector2(0.75, 0.75),
     roughnessMap: cncRough,
-    color: new THREE.Color(0xf2f6fc),
-    metalness: 0.82,
-    roughness: 0.28,
+    color: new THREE.Color(0xe6ecf4),
+    metalness: 0.86,
+    roughness: 0.24,
   });
 
   const machinedAluOpen = machinedAlu.clone();
   machinedAluOpen.side = THREE.DoubleSide;
 
-  // Color = white so the high-contrast crimson wrinkle-paint pebble map isn't flattened by double red tinting!
+  // Deep authentic crimson wrinkle-red powdercoat (Type-R / Ferrari tone, not washed-out coral!)
   const crinkleRed = new THREE.MeshStandardMaterial({
     map: redDiff,
     normalMap: redNor,
-    normalScale: new THREE.Vector2(2.35, 2.35),
+    normalScale: new THREE.Vector2(1.70, 1.70),
     roughnessMap: redRough,
-    color: new THREE.Color(0xffffff),
-    metalness: 0.14,
-    roughness: 0.74,
+    color: new THREE.Color(0xc82628),
+    metalness: 0.18,
+    roughness: 0.64,
   });
 
   const billetSteel = new THREE.MeshStandardMaterial({
     map: bsDiff,
     normalMap: bsNor,
-    normalScale: new THREE.Vector2(1.05, 1.05),
+    normalScale: new THREE.Vector2(0.85, 0.85),
     roughnessMap: bsRough,
-    color: new THREE.Color(0xdce4ee),
-    metalness: 0.84,
-    roughness: 0.28,
+    color: new THREE.Color(0xd6dfe8),
+    metalness: 0.86,
+    roughness: 0.24,
   });
 
   const darkSteel = new THREE.MeshStandardMaterial({
     map: cncDiff,
     normalMap: cncNor,
-    normalScale: new THREE.Vector2(1.1, 1.1),
+    normalScale: new THREE.Vector2(0.9, 0.9),
     roughnessMap: cncRough,
-    color: new THREE.Color(0x747e8c),
-    metalness: 0.76,
-    roughness: 0.40,
+    color: new THREE.Color(0x646e7c),
+    metalness: 0.80,
+    roughness: 0.36,
   });
 
   // Authentic 45-degree plateau-honed steel cylinder sleeves!
   const honedIron = new THREE.MeshStandardMaterial({
     map: honedDiff,
     normalMap: honedNor,
-    normalScale: new THREE.Vector2(1.45, 1.45),
+    normalScale: new THREE.Vector2(1.25, 1.25),
     roughnessMap: honedRough,
-    color: new THREE.Color(0xc2ccd8),
-    metalness: 0.80,
-    roughness: 0.34,
+    color: new THREE.Color(0xb8c2ce),
+    metalness: 0.84,
+    roughness: 0.30,
     side: THREE.DoubleSide,
   });
 
   const exhaustMetal = new THREE.MeshStandardMaterial({
     map: exhDiff,
     normalMap: exhNor,
-    normalScale: new THREE.Vector2(1.35, 1.35),
+    normalScale: new THREE.Vector2(1.15, 1.15),
     roughnessMap: exhRough,
-    color: new THREE.Color(0xffffff),
-    metalness: 0.82,
-    roughness: 0.32,
+    color: new THREE.Color(0xf2ece6),
+    metalness: 0.84,
+    roughness: 0.28,
   });
 
   const tigWeldGold = new THREE.MeshStandardMaterial({
     map: exhDiff,
     normalMap: exhNor,
-    normalScale: new THREE.Vector2(1.6, 1.6),
-    color: new THREE.Color(0xe5ba78),
-    metalness: 0.80,
-    roughness: 0.36,
+    normalScale: new THREE.Vector2(1.4, 1.4),
+    color: new THREE.Color(0xe0b26e),
+    metalness: 0.82,
+    roughness: 0.32,
   });
 
   const castIronDark = new THREE.MeshStandardMaterial({
     map: ironDiff,
     normalMap: ironNor,
-    normalScale: new THREE.Vector2(2.1, 2.1),
+    normalScale: new THREE.Vector2(1.45, 1.45),
     roughnessMap: ironRough,
-    color: new THREE.Color(0xd8cfc8),
-    metalness: 0.56,
-    roughness: 0.72,
+    color: new THREE.Color(0x988e88),
+    metalness: 0.70,
+    roughness: 0.56,
     side: THREE.DoubleSide,
   });
 
