@@ -158,7 +158,7 @@ export class EngineRig {
   public readonly root = new THREE.Group();
   private materials: EngineMaterials;
 
-  // 8 independently explodable & inspectable mechanical assemblies
+  // 8 independently explodable & inspectable mechanical assemblies + 22 sub-part separation groups (30+ separating parts!)
   private layers: THREE.Group[] = [];
   private oilPanGroup = new THREE.Group();
   private blockSolidGroup = new THREE.Group();
@@ -166,6 +166,23 @@ export class EngineRig {
   private headSolidGroup = new THREE.Group();
   private valvetrainGroup = new THREE.Group();
   private standGroup = new THREE.Group();
+
+  // Granular sub-assembly groups for dramatic CAD multi-part separation
+  private coilPacksGroup = new THREE.Group();
+  private oilCapGroup = new THREE.Group();
+  private headGasketGroup = new THREE.Group();
+  private sparkPlugsGroup = new THREE.Group();
+  private oilFilterGroup = new THREE.Group();
+  private starterMotorGroup = new THREE.Group();
+  private flywheelSpinGroup = new THREE.Group();
+  private exhaustHeaderGroup = new THREE.Group();
+  private turboTurbineGroup = new THREE.Group();
+  private turboCompressorGroup = new THREE.Group();
+  private wastegateGroup = new THREE.Group();
+  private fuelRailGroup = new THREE.Group();
+  private throttleBodyGroup = new THREE.Group();
+  private beltsGroup = new THREE.Group();
+  private alternatorGroup = new THREE.Group();
 
   // Animated sub-assemblies
   private crankSpinGroup = new THREE.Group();
@@ -208,13 +225,19 @@ export class EngineRig {
     this.buildOilPan();            // Attached cleanly below block/crank
     this.buildEngineStand();       // Sleek tubular display stand
 
-    // Merge static sibling meshes per material inside every rigid assembly for ultra-fast rendering!
-    mergeGroupByMaterial(this.layers[0]);
-    mergeGroupByMaterial(this.layers[1], [this.headSolidGroup, this.exhaustCamSpin, this.intakeCamSpin, this.valvetrainGroup]);
+    // Merge static sibling meshes per material inside every rigid sub-assembly for fast rendering + 30+ separating parts!
+    mergeGroupByMaterial(this.layers[0], [this.coilPacksGroup, this.oilCapGroup]);
+    mergeGroupByMaterial(this.coilPacksGroup);
+    mergeGroupByMaterial(this.oilCapGroup);
+    mergeGroupByMaterial(this.layers[1], [this.headSolidGroup, this.headGasketGroup, this.sparkPlugsGroup, this.exhaustCamSpin, this.intakeCamSpin, this.valvetrainGroup]);
     mergeGroupByMaterial(this.headSolidGroup);
+    mergeGroupByMaterial(this.headGasketGroup);
+    mergeGroupByMaterial(this.sparkPlugsGroup);
     mergeGroupByMaterial(this.exhaustCamSpin);
     mergeGroupByMaterial(this.intakeCamSpin);
-    mergeGroupByMaterial(this.blockSolidGroup);
+    mergeGroupByMaterial(this.blockSolidGroup, [this.oilFilterGroup, this.starterMotorGroup]);
+    mergeGroupByMaterial(this.oilFilterGroup);
+    mergeGroupByMaterial(this.starterMotorGroup);
     mergeGroupByMaterial(this.blockCutawayGroup);
     for (const cyl of this.cylinders) {
       mergeGroupByMaterial(cyl.pistonGroup);
@@ -223,10 +246,19 @@ export class EngineRig {
       for (const v of cyl.exhaustValves) mergeGroupByMaterial(v);
     }
     mergeGroupByMaterial(this.crankSpinGroup);
-    mergeGroupByMaterial(this.layers[5], [this.turboWheelSpin]);
+    mergeGroupByMaterial(this.flywheelSpinGroup);
+    mergeGroupByMaterial(this.layers[5], [this.exhaustHeaderGroup, this.turboTurbineGroup, this.turboCompressorGroup, this.wastegateGroup, this.turboWheelSpin]);
+    mergeGroupByMaterial(this.exhaustHeaderGroup);
+    mergeGroupByMaterial(this.turboTurbineGroup);
+    mergeGroupByMaterial(this.turboCompressorGroup);
+    mergeGroupByMaterial(this.wastegateGroup);
     mergeGroupByMaterial(this.turboWheelSpin);
-    mergeGroupByMaterial(this.layers[6], [this.throttlePlate]);
-    mergeGroupByMaterial(this.layers[7], [this.crankPulleySpin, this.waterPulleySpin, this.altPulleySpin]);
+    mergeGroupByMaterial(this.layers[6], [this.fuelRailGroup, this.throttleBodyGroup, this.throttlePlate]);
+    mergeGroupByMaterial(this.fuelRailGroup);
+    mergeGroupByMaterial(this.throttleBodyGroup, [this.throttlePlate]);
+    mergeGroupByMaterial(this.layers[7], [this.beltsGroup, this.alternatorGroup, this.crankPulleySpin, this.waterPulleySpin, this.altPulleySpin]);
+    mergeGroupByMaterial(this.beltsGroup);
+    mergeGroupByMaterial(this.alternatorGroup);
     mergeGroupByMaterial(this.crankPulleySpin);
     mergeGroupByMaterial(this.waterPulleySpin);
     mergeGroupByMaterial(this.altPulleySpin);
@@ -475,20 +507,22 @@ export class EngineRig {
     badge.rotation.y = -Math.PI / 2;
     g.add(badgeBezel, badge);
 
-    // CNC Finned Billet Oil Filler Cap (knurled hex rim!)
+    // CNC Finned Billet Oil Filler Cap (knurled hex rim — separates cleanly above valve cover!)
     const oilNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.15, 24), this.materials.darkSteel);
     oilNeck.position.set(0.46, baseY + 0.64, 1.30);
+    g.add(oilNeck);
     const oilCap = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 12), this.materials.machinedAlu);
     oilCap.position.set(0.46, baseY + 0.72, 1.30);
     const oilGrip = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.09), this.materials.anodizedRed);
     oilGrip.position.set(0.46, baseY + 0.77, 1.30);
-    g.add(oilNeck, oilCap, oilGrip);
+    this.oilCapGroup.add(oilCap, oilGrip);
+    g.add(this.oilCapGroup);
 
     // Twin AN-10 Crankcase Catch-Can Breather Fittings on front-exhaust corner
     this.addAnFitting(g, -0.84, baseY + 0.32, 1.48, 0, Math.PI / 2, 1.15);
     this.addAnFitting(g, -0.84, baseY + 0.32, 1.16, 0, Math.PI / 2, 1.15);
 
-    // 4 Multi-Part Coil-on-Plug Ignition Packs + individual connectors + corrugated loom
+    // 4 Multi-Part Coil-on-Plug Ignition Packs + individual connectors + corrugated loom (lift off cover on Explode!)
     for (const cz of CYL_Z) {
       const coilBody = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.16, 0.32), this.materials.matteBlackPlastic);
       coilBody.position.set(0, baseY + 0.51, cz);
@@ -499,14 +533,15 @@ export class EngineRig {
       const wireLead = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.14, 8), this.materials.anodizedBlue);
       wireLead.rotation.z = Math.PI / 2;
       wireLead.position.set(0.22, baseY + 0.52, cz);
-      g.add(coilBody, coilTop, coilPlug, wireLead);
-      this.addBolt(g, -0.10, baseY + 0.59, cz + 0.12, 0.028, 0.025);
+      this.coilPacksGroup.add(coilBody, coilTop, coilPlug, wireLead);
+      this.addBolt(this.coilPacksGroup, -0.10, baseY + 0.59, cz + 0.12, 0.028, 0.025);
     }
 
     const loom = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 3.55, 10), this.materials.matteBlackPlastic);
     loom.rotation.x = Math.PI / 2;
     loom.position.set(0.24, baseY + 0.52, -0.05);
-    g.add(loom);
+    this.coilPacksGroup.add(loom);
+    g.add(this.coilPacksGroup);
 
     // 12 Stainless Valve Cover Acorn Bolts with black grommets
     for (const bz of [-1.72, -1.04, -0.36, 0.36, 1.04, 1.72]) {
@@ -519,10 +554,11 @@ export class EngineRig {
   private buildCylinderHead(): void {
     const g = this.layers[1];
 
-    // Multi-Layer Steel (MLS) Copper Head Gasket + alignment dowel sleeves
+    // Multi-Layer Steel (MLS) Copper Head Gasket + alignment dowel sleeves (separates halfway between head & block!)
     const gasket = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.034, 3.92), this.materials.copper);
     gasket.position.set(0, 1.565, 0);
-    g.add(gasket);
+    this.headGasketGroup.add(gasket);
+    g.add(this.headGasketGroup);
 
     // Sculpted Cast Aluminum Head Body (with proud exhaust/intake runner port bosses!)
     const headBase = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.48, 3.86), this.materials.castAlu);
@@ -631,7 +667,7 @@ export class EngineRig {
     buildCamShaft(this.exhaustCamSpin, false);
     buildCamShaft(this.intakeCamSpin, true);
 
-    // 4 Detailed Ribbed White-Porcelain Iridium Spark Plugs
+    // 4 Detailed Ribbed White-Porcelain Iridium Spark Plugs (lift independently above cylinder head!)
     for (const cz of CYL_Z) {
       const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.09, 6), this.materials.machinedAlu);
       hex.position.set(0, 1.98, cz);
@@ -641,14 +677,15 @@ export class EngineRig {
         const rib = new THREE.Mesh(new THREE.TorusGeometry(0.047, 0.009, 6, 14), this.materials.porcelainWhite);
         rib.rotation.x = Math.PI / 2;
         rib.position.set(0, ry, cz);
-        g.add(rib);
+        this.sparkPlugsGroup.add(rib);
       }
       const term = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.06, 8), this.materials.brass);
       term.position.set(0, 2.28, cz);
       const electrode = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.015, 0.14, 8), this.materials.copper);
       electrode.position.set(0, 1.62, cz);
-      g.add(hex, ceramic, term, electrode);
+      this.sparkPlugsGroup.add(hex, ceramic, term, electrode);
     }
+    g.add(this.sparkPlugsGroup);
 
     // 16 Poppet Valves + 16 Helical Coil Springs + Titanium Retainers + Finger Followers
     g.add(this.valvetrainGroup);
@@ -844,7 +881,7 @@ export class EngineRig {
       this.addBolt(this.blockSolidGroup, side * 1.11, -0.30, -0.06, 0.038, 0.04, 0, Math.PI / 2);
     }
 
-    // Finned Billet Oil Cooler Sandwich Plate + Spin-On Oil Filter + AN-8 Fittings (-X front side)
+    // Finned Billet Oil Cooler Sandwich Plate + Spin-On Oil Filter + AN-8 Fittings (-X front side — separates outward!)
     const coolerMount = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.23, 0.18, 20), this.materials.machinedAlu);
     coolerMount.rotation.z = Math.PI / 2;
     coolerMount.position.set(-0.92, 0.08, 1.08);
@@ -857,9 +894,9 @@ export class EngineRig {
     const filterFlute = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.06, 12), this.materials.darkSteel);
     filterFlute.rotation.z = Math.PI / 2;
     filterFlute.position.set(-1.41, 0.08, 1.08);
-    this.blockSolidGroup.add(coolerMount, oilFilter, filterBand, filterFlute);
-    this.addAnFitting(this.blockSolidGroup, -0.94, 0.30, 1.18, 0, 0, 0.9);
-    this.addAnFitting(this.blockSolidGroup, -0.94, -0.14, 1.18, Math.PI, 0, 0.9);
+    this.oilFilterGroup.add(coolerMount, oilFilter, filterBand, filterFlute);
+    this.addAnFitting(this.oilFilterGroup, -0.94, 0.30, 1.18, 0, 0, 0.9);
+    this.addAnFitting(this.oilFilterGroup, -0.94, -0.14, 1.18, Math.PI, 0, 0.9);
 
     // Oil Dipstick Tube + Bracket + Bright Anodized Yellow/Gold Pull Ring
     const dipTube = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.32, 10), this.materials.darkSteel);
@@ -867,7 +904,8 @@ export class EngineRig {
     dipTube.position.set(-0.96, 0.72, 1.54);
     const dipHandle = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.024, 8, 18), this.materials.anodizedGold);
     dipHandle.position.set(-1.06, 1.44, 1.54);
-    this.blockSolidGroup.add(dipTube, dipHandle);
+    this.oilFilterGroup.add(dipTube, dipHandle);
+    this.blockSolidGroup.add(this.oilFilterGroup);
 
     // Knock Sensor + Oil Pressure Sender (+X rear side)
     const knock = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.11, 14), this.materials.matteBlackPlastic);
@@ -878,7 +916,7 @@ export class EngineRig {
     oilSend.position.set(0.94, 0.68, 0.50);
     this.blockSolidGroup.add(knock, oilSend);
 
-    // High-Torque Starter Motor + Piggyback Solenoid Cylinder (+X lower rear bellhousing!)
+    // High-Torque Starter Motor + Piggyback Solenoid Cylinder (+X lower rear bellhousing — separates cleanly!)
     const starterBody = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.88, 18), this.materials.darkSteel);
     starterBody.rotation.x = Math.PI / 2;
     starterBody.position.set(1.06, -0.18, -1.24);
@@ -891,7 +929,8 @@ export class EngineRig {
     const copperTerm = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.09, 8), this.materials.copper);
     copperTerm.rotation.x = Math.PI / 2;
     copperTerm.position.set(1.16, 0.06, -0.96);
-    this.blockSolidGroup.add(starterBody, starterNose, solenoid, copperTerm);
+    this.starterMotorGroup.add(starterBody, starterNose, solenoid, copperTerm);
+    this.blockSolidGroup.add(this.starterMotorGroup);
 
     // ── CUTAWAY BLOCK CASTING (With water jacket passages & red machined section edges!) ──
     const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.98, 3.86), this.materials.castAlu);
@@ -1052,7 +1091,9 @@ export class EngineRig {
       this.crankSpinGroup.add(throwGrp);
     });
 
-    // Heavy Rear Billet Flywheel + Starter Ring Gear + Anodized Clutch Pressure Plate Fingers (-Z)
+    // Heavy Rear Billet Flywheel + Starter Ring Gear + Anodized Clutch Pressure Plate Fingers (-Z — pulls cleanly rearward!)
+    this.flywheelSpinGroup.position.set(0, CRANK_Y, 0);
+    g.add(this.flywheelSpinGroup);
     const fwZ = -2.14;
     const ringGear = this.makeGear(0.94, 0.12, 48, this.materials.darkSteel, 0);
     ringGear.position.z = fwZ;
@@ -1065,39 +1106,37 @@ export class EngineRig {
     const pilotHub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 20), this.materials.machinedAlu);
     pilotHub.rotation.x = Math.PI / 2;
     pilotHub.position.z = fwZ - 0.16;
-    this.crankSpinGroup.add(ringGear, fwDisc, pressureCover, pilotHub);
+    this.flywheelSpinGroup.add(ringGear, fwDisc, pressureCover, pilotHub);
 
-    // 12 Clutch Diaphragm Spring Fingers + 8 Flywheel Crank Bolts
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       const finger = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.03), this.materials.darkSteel);
       finger.position.set(Math.cos(a) * 0.42, Math.sin(a) * 0.42, fwZ - 0.22);
       finger.rotation.z = a + Math.PI / 2;
-      this.crankSpinGroup.add(finger);
+      this.flywheelSpinGroup.add(finger);
     }
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.08, 6), this.materials.anodizedGold);
       b.rotation.x = Math.PI / 2;
       b.position.set(Math.cos(a) * 0.18, Math.sin(a) * 0.18, fwZ - 0.24);
-      this.crankSpinGroup.add(b);
+      this.flywheelSpinGroup.add(b);
     }
   }
 
-  // ── LAYER 5: TIG-WELDED 4-INTO-1 HEADER, TRUE SPIRAL VOLUTE TURBO, DOWNPIPE & WASTEGATE ──
+  // ── LAYER 5: TIG-WELDED 4-INTO-1 HEADER, TRUE SPIRAL VOLUTE TURBO, DOWNPIPE & WASTEGATE (5 separating sub-parts!) ──
   private buildExhaustAndTurbo(): void {
     const g = this.layers[5];
+    g.add(this.exhaustHeaderGroup, this.turboTurbineGroup, this.turboCompressorGroup, this.wastegateGroup);
 
-    // Laser-Cut Scalloped Stainless Exhaust Head Flange + 8 Copper Studs
     const flange = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.36, 3.68), this.materials.billetSteel);
     flange.position.set(-0.90, 1.82, 0);
-    g.add(flange);
+    this.exhaustHeaderGroup.add(flange);
     for (const cz of CYL_Z) {
-      this.addBolt(g, -0.96, 1.94, cz - 0.20, 0.036, 0.04, 0, Math.PI / 2, this.materials.copper);
-      this.addBolt(g, -0.96, 1.70, cz + 0.20, 0.036, 0.04, 0, Math.PI / 2, this.materials.copper);
+      this.addBolt(this.exhaustHeaderGroup, -0.96, 1.94, cz - 0.20, 0.036, 0.04, 0, Math.PI / 2, this.materials.copper);
+      this.addBolt(this.exhaustHeaderGroup, -0.96, 1.70, cz + 0.20, 0.036, 0.04, 0, Math.PI / 2, this.materials.copper);
     }
 
-    // 4 Sweeping Equal-Length Mandrel-Bent Tubular Runners + TIG Weld Collars!
     const collectorPos = new THREE.Vector3(-1.48, 0.68, -0.18);
     CYL_Z.forEach((cz, idx) => {
       const curve = new THREE.CatmullRomCurve3([
@@ -1106,34 +1145,31 @@ export class EngineRig {
         new THREE.Vector3(-1.60, 1.18, cz * 0.42 - 0.06),
         new THREE.Vector3(collectorPos.x + (idx - 1.5) * 0.045, collectorPos.y + 0.10, collectorPos.z + (idx - 1.5) * 0.055),
       ]);
-      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.128, 16, false), this.materials.exhaustMetal));
+      this.exhaustHeaderGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.128, 16, false), this.materials.exhaustMetal));
 
-      // Raised Golden TIG-Weld Seam Rings at flange & pie-cut bend apexes!
       for (const wt of [0.06, 0.42, 0.88]) {
         const pt = curve.getPoint(wt);
         const tan = curve.getTangent(wt);
         const weld = new THREE.Mesh(new THREE.TorusGeometry(0.132, 0.016, 6, 16), this.materials.tigWeldGold);
         weld.position.copy(pt);
         weld.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
-        g.add(weld);
+        this.exhaustHeaderGroup.add(weld);
       }
     });
 
-    // T3 Twin-Scroll Collector Flange + 4 Stainless Studs
     const t3Flange = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.10, 0.50), this.materials.exhaustMetal);
     t3Flange.position.set(collectorPos.x, collectorPos.y + 0.03, collectorPos.z);
-    g.add(t3Flange);
+    this.exhaustHeaderGroup.add(t3Flange);
     for (const bx of [-0.18, 0.18]) {
       for (const bz of [-0.19, 0.19]) {
-        this.addBolt(g, collectorPos.x + bx, collectorPos.y + 0.10, collectorPos.z + bz, 0.03, 0.04);
+        this.addBolt(this.exhaustHeaderGroup, collectorPos.x + bx, collectorPos.y + 0.10, collectorPos.z + bz, 0.03, 0.04);
       }
     }
 
-    // ── TRUE ARCHIMEDEAN SPIRAL VOLUTE TURBOCHARGER ──
     const turboY = 0.22;
     const turboX = -1.50;
 
-    // 1. Hot-Side Cast-Iron Spiral Turbine Volute (-Z)
+    // 1. Hot-Side Cast-Iron Spiral Turbine Volute + Downpipe + CHRA (-Z separation!)
     const turbineSpiral = new THREE.Mesh(
       makeSpiralVoluteGeometry(0.20, 0.38, 0.09, 0.20, Math.PI * 2.05, 34, 14),
       this.materials.castIronDark
@@ -1144,7 +1180,6 @@ export class EngineRig {
     turbineBack.rotation.x = Math.PI / 2;
     turbineBack.position.set(turboX, turboY, -0.22);
 
-    // Stainless V-Band Turbine Clamp + Sweeping 3" TIG-Welded Downpipe Stub + O2 Lambda Sensor!
     const vband = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.032, 8, 24), this.materials.machinedAlu);
     vband.position.set(turboX, turboY, -0.40);
     const downpipeCurve = new THREE.CatmullRomCurve3([
@@ -1156,15 +1191,12 @@ export class EngineRig {
     const o2Sensor = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.24, 8), this.materials.machinedAlu);
     o2Sensor.position.set(turboX - 0.08, turboY + 0.14, -0.88);
     o2Sensor.rotation.z = 0.45;
-    g.add(turbineSpiral, turbineBack, vband, downpipe, o2Sensor);
-
-    // 2. Water/Oil-Cooled CHRA Center Cartridge + Braided Stainless Oil Feed Line & AN Fittings
     const chra = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.38, 20), this.materials.darkSteel);
     chra.rotation.x = Math.PI / 2;
     chra.position.set(turboX, turboY, 0.06);
-    g.add(chra);
-    this.addAnFitting(g, turboX, turboY + 0.22, 0.06, 0, 0, 0.95);
-    this.addAnFitting(g, turboX, turboY - 0.22, 0.06, Math.PI, 0, 1.1);
+    this.turboTurbineGroup.add(turbineSpiral, turbineBack, vband, downpipe, o2Sensor, chra);
+    this.addAnFitting(this.turboTurbineGroup, turboX, turboY + 0.22, 0.06, 0, 0, 0.95);
+    this.addAnFitting(this.turboTurbineGroup, turboX, turboY - 0.22, 0.06, Math.PI, 0, 1.1);
 
     const oilLine = new THREE.Mesh(
       new THREE.TubeGeometry(
@@ -1180,9 +1212,9 @@ export class EngineRig {
       ),
       this.materials.machinedAlu
     );
-    g.add(oilLine);
+    this.turboTurbineGroup.add(oilLine);
 
-    // 3. Cold-Side Polished-Aluminum Spiral Compressor Volute (+Z) + Anti-Surge Ported Shroud Bell!
+    // 2. Cold-Side Polished-Aluminum Spiral Compressor Volute + Charge Pipe (+Z separation!)
     const compZ = 0.40;
     const compSpiral = new THREE.Mesh(
       makeSpiralVoluteGeometry(0.23, 0.44, 0.11, 0.23, Math.PI * 2.08, 36, 16),
@@ -1195,14 +1227,12 @@ export class EngineRig {
     compBackplate.rotation.x = Math.PI / 2;
     compBackplate.position.set(turboX, turboY, compZ - 0.14);
 
-    // Open Machined Velocity-Stack Compressor Inlet Bell + Anti-Surge Shroud Ring
     const inletRim = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.23, 0.26, 26, 1, true), this.materials.machinedAluOpen);
     inletRim.rotation.x = Math.PI / 2;
     inletRim.position.set(turboX, turboY, compZ + 0.24);
     const inletLip = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.036, 10, 26), this.materials.machinedAlu);
     inletLip.position.set(turboX, turboY, compZ + 0.37);
 
-    // Tangential Compressor Outlet Horn + Blue 4-Ply Silicone Boost Coupler + Concentric Dual T-Bolt Clamps!
     const chargeGrp = new THREE.Group();
     chargeGrp.position.set(turboX + 0.32, turboY + 0.38, compZ);
     chargeGrp.rotation.z = -0.35;
@@ -1221,9 +1251,9 @@ export class EngineRig {
     chargeLip.rotation.x = Math.PI / 2;
     chargeLip.position.y = 0.62;
     chargeGrp.add(compOut, coupler, chargeStub, chargeLip);
-    g.add(compSpiral, compBackplate, inletRim, inletLip, chargeGrp);
+    this.turboCompressorGroup.add(compSpiral, compBackplate, inletRim, inletLip, chargeGrp);
 
-    // 12-Blade CNC Billet Compressor Impeller Wheel spinning inside inlet bell!
+    // 3. Spinning 12-Blade CNC Billet Compressor Impeller Wheel (slides cleanly out of compressor shroud on Explode!)
     this.turboWheelSpin.position.set(turboX, turboY, compZ + 0.16);
     const noseCone = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.22, 14), this.materials.anodizedGold);
     noseCone.rotation.x = Math.PI / 2;
@@ -1242,7 +1272,7 @@ export class EngineRig {
     }
     g.add(this.turboWheelSpin);
 
-    // External 44mm Billet Wastegate (Anodized Red Finned Cap + Vacuum Fitting + Screamer Pipe!)
+    // 4. External 44mm Billet Wastegate + Screamer Pipe (separates radially outward!)
     const wgPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.34, 14), this.materials.exhaustMetal);
     wgPipe.rotation.z = Math.PI / 2 - 0.35;
     wgPipe.position.set(turboX - 0.32, turboY + 0.46, -0.20);
@@ -1255,18 +1285,18 @@ export class EngineRig {
     const screamer = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.62, 12), this.materials.exhaustMetal);
     screamer.rotation.z = 0.28;
     screamer.position.set(turboX - 0.62, turboY + 0.30, -0.20);
-    g.add(wgPipe, wgBody, wgCap, wgTopNut, screamer);
+    this.wastegateGroup.add(wgPipe, wgBody, wgCap, wgTopNut, screamer);
   }
 
-  // ── LAYER 6: SCULPTED TAPERED INTAKE PLENUM, ANODIZED FUEL RAIL, FUEL GAUGE & THROTTLE BODY ──
+  // ── LAYER 6: SCULPTED TAPERED INTAKE PLENUM, ANODIZED FUEL RAIL, FUEL GAUGE & THROTTLE BODY (3 separating sub-parts!) ──
   private buildIntakeAndFuel(): void {
     const g = this.layers[6];
+    g.add(this.fuelRailGroup, this.throttleBodyGroup);
 
     const flange = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.38, 3.64), this.materials.castAlu);
     flange.position.set(0.89, 1.84, 0);
     g.add(flange);
 
-    // 4 Sweeping Cast Intake Runners with reinforcement gussets
     for (const cz of CYL_Z) {
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(0.90, 1.84, cz),
@@ -1277,7 +1307,6 @@ export class EngineRig {
       this.addBolt(g, 0.96, 1.96, cz + 0.18, 0.032, 0.035, 0, -Math.PI / 2);
     }
 
-    // Tapered Race Intake Plenum Chamber (wider at front throttle, smoothly tapered toward cyl #4!)
     const plenum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 3.45, 22), this.materials.castAlu);
     plenum.rotation.x = Math.PI / 2;
     plenum.position.set(1.56, 2.20, 0.05);
@@ -1285,19 +1314,18 @@ export class EngineRig {
     plenumBackCap.position.set(1.56, 2.20, -1.67);
     g.add(plenum, plenumBackCap);
 
-    // Cast Structural Plenum Ribs
     for (const rz of [-1.25, -0.45, 0.35, 1.15]) {
       const rib = new THREE.Mesh(new THREE.TorusGeometry(0.28 + (rz + 1.4) * 0.02, 0.022, 6, 18), this.materials.castAlu);
       rib.position.set(1.56, 2.20, rz);
       g.add(rib);
     }
 
-    // CNC Machined 70mm Throttle Body + TPS Sensor + Throttle Cable Quadrant + Live Brass Butterfly!
+    // CNC Machined 70mm Throttle Body + Live Brass Butterfly (pulls cleanly forward off plenum!)
     const tbFlange = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.50, 0.09), this.materials.machinedAlu);
     tbFlange.position.set(1.56, 2.20, 1.82);
     for (const bx of [-0.18, 0.18]) {
       for (const by of [-0.18, 0.18]) {
-        this.addBolt(g, 1.56 + bx, 2.20 + by, 1.88, 0.03, 0.04, Math.PI / 2, 0);
+        this.addBolt(this.throttleBodyGroup, 1.56 + bx, 2.20 + by, 1.88, 0.03, 0.04, Math.PI / 2, 0);
       }
     }
     const tbBore = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.34, 24, 1, true), this.materials.machinedAluOpen);
@@ -1315,27 +1343,25 @@ export class EngineRig {
     this.throttlePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.022, 22), this.materials.brass);
     this.throttlePlate.rotation.x = Math.PI / 2;
     this.throttlePlate.position.set(1.56, 2.20, 2.02);
-    g.add(tbFlange, tbBore, tbLip, tpsPod, cableWheel, this.throttlePlate);
+    this.throttleBodyGroup.add(tbFlange, tbBore, tbLip, tpsPod, cableWheel, this.throttlePlate);
 
-    // Anodized-Red CNC Fuel Rail + Liquid-Filled PSI Gauge + Fuel Pressure Regulator + 4 Multi-Part Injectors!
+    // Anodized-Red CNC Fuel Rail + Liquid PSI Gauge + FPR + 4 Injectors (lifts independently above intake runners!)
     const fuelRail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 3.44), this.materials.anodizedRed);
     fuelRail.position.set(1.13, 2.24, 0);
-    g.add(fuelRail);
-    this.addAnFitting(g, 1.13, 2.24, 1.76, Math.PI / 2, 0, 1.0);
-    this.addAnFitting(g, 1.13, 2.24, -1.76, -Math.PI / 2, 0, 1.0);
+    this.fuelRailGroup.add(fuelRail);
+    this.addAnFitting(this.fuelRailGroup, 1.13, 2.24, 1.76, Math.PI / 2, 0, 1.0);
+    this.addAnFitting(this.fuelRailGroup, 1.13, 2.24, -1.76, -Math.PI / 2, 0, 1.0);
 
-    // Inline Liquid-Filled Fuel Pressure Gauge (0–100 PSI crisp dial!)
     const gaugeBody = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 18), this.materials.machinedAlu);
     gaugeBody.position.set(1.13, 2.40, 1.38);
     const gaugeDial = new THREE.Mesh(new THREE.CircleGeometry(0.112, 18), this.materials.fuelGaugeFace);
     gaugeDial.rotation.x = -Math.PI / 2;
     gaugeDial.position.set(1.13, 2.442, 1.38);
-    g.add(gaugeBody, gaugeDial);
+    this.fuelRailGroup.add(gaugeBody, gaugeDial);
 
-    // Anodized Fuel Pressure Regulator (FPR) at rear of rail
     const fpr = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.10, 0.22, 14), this.materials.anodizedBlue);
     fpr.position.set(1.18, 2.24, -1.96);
-    g.add(fpr);
+    this.fuelRailGroup.add(fpr);
 
     for (const cz of CYL_Z) {
       const inj = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.038, 0.30, 12), this.materials.matteBlackPlastic);
@@ -1346,7 +1372,7 @@ export class EngineRig {
       const oRing = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.013, 6, 12), this.materials.anodizedGold);
       oRing.rotation.x = Math.PI / 2;
       oRing.position.set(1.09, 2.18, cz);
-      g.add(inj, injClip, oRing);
+      this.fuelRailGroup.add(inj, injClip, oRing);
     }
 
     const fuelLine = new THREE.Mesh(
@@ -1363,15 +1389,15 @@ export class EngineRig {
       ),
       this.materials.billetSteel
     );
-    g.add(fuelLine);
+    this.fuelRailGroup.add(fuelLine);
   }
 
-  // ── LAYER 7: SCULPTED FORM-FITTING TIMING COVER, GROOVED PULLEYS, WATER NECK & VENTED ALTERNATOR ──
+  // ── LAYER 7: SCULPTED FORM-FITTING TIMING COVER, GROOVED PULLEYS, BELTS & VENTED ALTERNATOR (6 separating sub-parts!) ──
   private buildTimingAndFront(): void {
     const g = this.layers[7];
+    g.add(this.beltsGroup, this.alternatorGroup);
     const frontZ = 1.94;
 
-    // Real Form-Fitting Sculpted Cast-Aluminum Timing Chain Housing (Zero Flat Box!)
     const tcShape = new THREE.Shape();
     tcShape.moveTo(-0.56, -0.78);
     tcShape.lineTo(0.56, -0.78);
@@ -1401,7 +1427,6 @@ export class EngineRig {
     }
     g.add(new THREE.Mesh(tcGeom, this.materials.castAlu));
 
-    // Recessed Triangular Strengthening Ribs & Raised Timing Guide Bosses on Front Cover
     for (const side of [-1, 1]) {
       const diagRib = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.50, 0.06), this.materials.castAlu);
       diagRib.position.set(side * 0.26, 0.72, frontZ + 0.12);
@@ -1413,7 +1438,6 @@ export class EngineRig {
     centerBoss.position.set(0, 0.56, frontZ + 0.10);
     g.add(centerBoss);
 
-    // Cast Water Pump Thermostat Neck + Machined Bead-Rolled Radiator Outlet (-X front cover)
     const thermoGrp = new THREE.Group();
     thermoGrp.position.set(-0.74, 0.78, frontZ + 0.06);
     thermoGrp.rotation.z = 0.62;
@@ -1426,7 +1450,6 @@ export class EngineRig {
     thermoGrp.add(thermoBase, thermoNeck, thermoBead);
     g.add(thermoGrp);
 
-    // 14 Perimeter Timing Cover Flange Bolts
     for (const [bx, by] of [
       [-0.52, -0.68], [0.52, -0.68], [-0.62, -0.18], [0.62, -0.18],
       [-0.66, 0.38], [0.66, 0.38], [-0.72, 0.96], [0.72, 0.96],
@@ -1438,18 +1461,16 @@ export class EngineRig {
 
     const beltZ = frontZ + 0.30;
 
-    // 1. Multi-Groove CNC Crank Harmonic Balancer Pulley
     this.crankPulleySpin.position.set(0, CRANK_Y, beltZ);
     this.addGroovedPulley(this.crankPulleySpin, 0.46, 0.18, this.materials.darkSteel, 6);
     g.add(this.crankPulleySpin);
 
-    // 2. Multi-Groove Billet Water Pump Pulley (+X lower)
     const wpPos = new THREE.Vector2(1.06, -0.02);
     this.waterPulleySpin.position.set(wpPos.x, wpPos.y, beltZ);
     this.addGroovedPulley(this.waterPulleySpin, 0.32, 0.16, this.materials.anodizedBlue, 5);
     g.add(this.waterPulleySpin);
 
-    // 3. Detailed Vented Alternator with Visible Copper Stator Coils, Cooling Fan & Slotted Bracket!
+    // 3. Detailed Vented Alternator with Visible Copper Stator Coils (separates cleanly outward-forward!)
     const altPos = new THREE.Vector2(1.04, 1.06);
     const altFront = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.18, 22), this.materials.castAlu);
     altFront.rotation.x = Math.PI / 2;
@@ -1457,41 +1478,37 @@ export class EngineRig {
     const altRear = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.34, 0.22, 22), this.materials.castAlu);
     altRear.rotation.x = Math.PI / 2;
     altRear.position.set(altPos.x, altPos.y, frontZ - 0.38);
-    // Gleaming copper stator coil core clearly visible through 12 open vent ribs!
     const copperCore = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.28, 22), this.materials.copper);
     copperCore.rotation.x = Math.PI / 2;
     copperCore.position.set(altPos.x, altPos.y, frontZ - 0.16);
     const bPlusBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.10, 10), this.materials.anodizedRed);
     bPlusBoot.rotation.x = Math.PI / 2;
     bPlusBoot.position.set(altPos.x + 0.20, altPos.y + 0.14, frontZ - 0.52);
-    // Slotted cast mounting bracket arm
     const altBracket = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.11, 0.08), this.materials.machinedAlu);
     altBracket.position.set(0.68, 1.24, frontZ + 0.08);
     altBracket.rotation.z = -0.35;
-    g.add(altFront, altRear, copperCore, bPlusBoot, altBracket);
+    this.alternatorGroup.add(altFront, altRear, copperCore, bPlusBoot, altBracket);
 
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
       const fin = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.08, 0.58), this.materials.castAlu);
       fin.position.set(altPos.x + Math.cos(a) * 0.36, altPos.y + Math.sin(a) * 0.36, frontZ - 0.16);
       fin.rotation.z = a;
-      g.add(fin);
+      this.alternatorGroup.add(fin);
     }
 
     this.altPulleySpin.position.set(altPos.x, altPos.y, beltZ);
     this.addGroovedPulley(this.altPulleySpin, 0.19, 0.16, this.materials.darkSteel, 4);
     g.add(this.altPulleySpin);
 
-    // Spring-Loaded Billet Tensioner Arm + Pulley
     const tensArm = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 0.08), this.materials.castAlu);
     tensArm.position.set(0.38, 0.56, beltZ - 0.12);
     tensArm.rotation.z = -0.15;
     const tensWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.15, 20), this.materials.anodizedGold);
     tensWheel.rotation.x = Math.PI / 2;
     tensWheel.position.set(0.52, 0.54, beltZ);
-    g.add(tensArm, tensWheel);
+    this.beltsGroup.add(tensArm, tensWheel);
 
-    // 4. Ribbed Textured Serpentine Belt wrapping Crank, Water Pump, Alternator & Tensioner
     const beltPts = [
       new THREE.Vector3(-0.46, CRANK_Y, beltZ),
       new THREE.Vector3(-0.18, CRANK_Y - 0.44, beltZ),
@@ -1509,9 +1526,8 @@ export class EngineRig {
     );
     beltMesh.scale.set(1, 1, 1.9);
     beltMesh.position.z = beltZ * (1 - 1.9);
-    g.add(beltMesh);
+    this.beltsGroup.add(beltMesh);
 
-    // 5. Toothed Timing Belt Loop connecting Crank Snout to Dual Vernier Cam Gears!
     const chainZ = 2.08;
     const chainPts = [
       new THREE.Vector3(-0.19, CRANK_Y, chainZ),
@@ -1529,7 +1545,7 @@ export class EngineRig {
     );
     timingBelt.scale.set(1, 1, 1.65);
     timingBelt.position.z = chainZ * (1 - 1.65);
-    g.add(timingBelt);
+    this.beltsGroup.add(timingBelt);
   }
 
   // ── STEPPED FRONT-SHALLOW / REAR-DEEP BAFFLED FINNED RACE OIL PAN SUMP ──
@@ -1673,15 +1689,54 @@ export class EngineRig {
   public updateExplode(explodeAmt: number): void {
     const e = explodeAmt;
     this.explodeAmt = e;
-    this.layers[0].position.set(0, e * 1.48, 0);
-    this.layers[1].position.set(0, e * 0.68, 0);
+
+    // Layer 0: Valve Cover + Coil Packs + Billet Oil Cap (3 parts!)
+    this.layers[0].position.set(0, e * 1.62, 0);
+    this.coilPacksGroup.position.set(0, e * 0.56, 0);
+    this.oilCapGroup.position.set(0, e * 0.68, 0);
+
+    // Layer 1: Cylinder Head + Copper Head Gasket + Spark Plugs + Dual Vernier Cams (5 parts!)
+    this.layers[1].position.set(0, e * 0.72, 0);
+    this.headGasketGroup.position.set(0, -e * 0.32, 0);
+    this.sparkPlugsGroup.position.set(0, e * 0.54, 0);
+    this.exhaustCamSpin.position.set(-0.40 - e * 0.24, 2.18 + e * 0.42, 0);
+    this.intakeCamSpin.position.set(0.40 + e * 0.24, 2.18 + e * 0.42, 0);
+
+    // Layer 2: Block Core (anchor) + Oil Filter/Cooler + Starter Motor + Stepped Oil Sump (4 parts!)
     this.layers[2].position.set(0, 0, 0);
-    this.layers[3].position.set(0, e * 0.20, 0);
-    this.layers[4].position.set(0, -e * 0.85, 0);
-    this.layers[5].position.set(-e * 1.45, e * 0.12, 0);
-    this.layers[6].position.set(e * 1.42, e * 0.24, 0);
-    this.layers[7].position.set(0, 0, e * 1.28);
-    this.oilPanGroup.position.set(0, -e * 1.42, 0);
+    this.oilFilterGroup.position.set(-e * 0.66, -e * 0.05, e * 0.22);
+    this.starterMotorGroup.position.set(e * 0.68, -e * 0.14, -e * 0.38);
+    this.oilPanGroup.position.set(0, -e * 1.56, 0);
+
+    // Layer 3: 4 Pistons & 4 H-Beam Rods (lift slightly above bores & stagger Z subtly — 8 parts!)
+    this.layers[3].position.set(0, e * 0.24, 0);
+
+    // Layer 4: Billet Crankshaft + Rear Flywheel/Clutch Pack (2 parts!)
+    this.layers[4].position.set(0, -e * 0.88, 0);
+    this.flywheelSpinGroup.position.set(0, CRANK_Y, -e * 0.88);
+
+    // Layer 5: 4-into-1 TIG Header + Hot Turbine/Downpipe + Cold Compressor + Impeller + 44mm Wastegate (5 parts!)
+    this.layers[5].position.set(-e * 1.25, e * 0.10, 0);
+    this.exhaustHeaderGroup.position.set(0, e * 0.22, 0);
+    this.turboTurbineGroup.position.set(-e * 0.48, -e * 0.08, -e * 0.48);
+    this.turboCompressorGroup.position.set(-e * 0.54, 0, e * 0.50);
+    this.turboWheelSpin.position.set(-1.50 - e * 0.54, 0.22, 0.56 + e * 0.78);
+    this.wastegateGroup.position.set(-e * 0.88, e * 0.48, -e * 0.26);
+
+    // Layer 6: Tapered Intake Plenum + Anodized Fuel Rail/Injectors + 70mm Throttle Body (3 parts!)
+    this.layers[6].position.set(e * 1.32, e * 0.20, 0);
+    this.fuelRailGroup.position.set(0, e * 0.58, 0);
+    this.throttleBodyGroup.position.set(e * 0.18, 0, e * 0.66);
+
+    // Layer 7: Sculpted Timing Cover + Belts/Tensioner + 3 CNC Pulleys + Vented Copper Alternator (6 parts!)
+    this.layers[7].position.set(0, 0, e * 0.92);
+    this.beltsGroup.position.set(0, 0, e * 0.48);
+    this.alternatorGroup.position.set(e * 0.62, e * 0.24, e * 0.34);
+    const beltZ = 2.24;
+    this.crankPulleySpin.position.set(0, CRANK_Y, beltZ + e * 0.86);
+    this.waterPulleySpin.position.set(1.06 + e * 0.18, -0.02, beltZ + e * 0.86);
+    this.altPulleySpin.position.set(1.04 + e * 0.62, 1.06 + e * 0.24, beltZ + e * 0.82);
+
     this.standGroup.visible = e < 0.08;
     this.syncInternalVisibility();
   }
@@ -1691,6 +1746,7 @@ export class EngineRig {
     this.crankAngle = (this.crankAngle + dt * visualRadPerSec) % (Math.PI * 4);
 
     this.crankSpinGroup.rotation.z = -this.crankAngle;
+    this.flywheelSpinGroup.rotation.z = -this.crankAngle;
     this.crankPulleySpin.rotation.z = -this.crankAngle;
     this.waterPulleySpin.rotation.z = -this.crankAngle * 1.35;
     this.altPulleySpin.rotation.z = -this.crankAngle * 2.4;
@@ -1703,6 +1759,7 @@ export class EngineRig {
       this.throttlePlate.rotation.y = openFrac * (Math.PI * 0.44);
     }
 
+    const e = this.explodeAmt;
     for (let ci = 0; ci < 4; ci++) {
       const cyl = this.cylinders[ci];
       const theta = this.crankAngle + CRANK_PHASE[ci];
@@ -1711,10 +1768,10 @@ export class EngineRig {
       const rodVertical = Math.sqrt(Math.max(0.01, ROD_L * ROD_L - pinX * pinX));
       const wristY = pinY + rodVertical;
       const rodTilt = Math.atan2(pinX, rodVertical);
+      const zSpread = (ci - 1.5) * 0.16 * e;
 
-      cyl.pistonGroup.position.y = wristY;
-      cyl.rodGroup.position.x = pinX;
-      cyl.rodGroup.position.y = pinY;
+      cyl.pistonGroup.position.set(0, wristY + e * 0.34, CYL_Z[ci] + zSpread);
+      cyl.rodGroup.position.set(pinX, pinY - e * 0.14, CYL_Z[ci] + zSpread);
       cyl.rodGroup.rotation.z = rodTilt;
 
       const cycle = (this.crankAngle + CYCLE_OFFSET[ci]) % (Math.PI * 4);

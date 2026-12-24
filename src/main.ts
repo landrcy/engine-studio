@@ -364,8 +364,8 @@ async function init() {
       explode: 0.96,
       cutaway: true,
       rpm: 1100,
-      camPos: [-9.2, 4.9, 10.6],
-      camTarget: [0.50, 0.35, 0.15],
+      camPos: [-10.6, 5.3, 12.1],
+      camTarget: [0.45, 0.35, 0.15],
       autoSpin: false,
     })
   );
